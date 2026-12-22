@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can AI price a clothing brand?</title>
+<style>
+:root{--bg:#f3f5f2;--card:#fff;--ink:#18231d;--soft:#55635b;--line:#d5dcd6;--real:#1f6b4a;--ai:#c8661b;--bad:#a92d2d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header>div{max-width:1040px;margin:0 auto;padding:0 20px}
+header{padding:32px 0 0;border-bottom:1px solid var(--line);background:var(--card)}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:21px;margin:28px 0 8px}h3{font-size:17px;margin:22px 0 6px}
+p{max-width:70ch;margin:8px 0}.soft{color:var(--soft)}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 14px;color:var(--soft);white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--real);font-weight:600}
+main{padding-bottom:60px}section[hidden]{display:none}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+label{display:block;font-size:14px;margin:0 0 12px;color:var(--soft)}
+input,select,textarea{display:block;width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid #aab5ad;border-radius:5px;padding:8px;margin-top:3px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+button{font:inherit;cursor:pointer;border:1px solid var(--real);background:var(--card);color:var(--real);border-radius:5px;padding:9px 14px}
+button.main{background:var(--real);color:#fff}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #7fb79c;outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.big{font-size:38px;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:14px 0 0}dt{color:var(--soft)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600}tr:last-child td{border-bottom:0}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.err{color:var(--bad)}.msg{min-height:24px}a{color:var(--real)}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.stats .card{padding:14px}.stats b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:210px 1fr;gap:12px;margin:12px 0;font-size:14px;align-items:center}
+.bar i{display:inline-block;height:14px;border-radius:0 3px 3px 0;vertical-align:middle;margin-right:7px;min-width:2px}
+.bar div div{white-space:nowrap;line-height:20px}.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 5px 0 0}.key span{margin-right:16px}
+progress{width:100%;height:10px;accent-color:var(--real)}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.bar{grid-template-columns:1fr;gap:2px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Can AI price a clothing brand that does not exist yet?</h1>
+<p class="soft">Calculate a price, let AI guess the costs, then compare the guesses with real published prices.</p>
+<nav role="tablist">
+<button role="tab" data-tab="calc" aria-selected="true">Price calculator</button>
+<button role="tab" data-tab="real" aria-selected="false">Real prices</button>
+<button role="tab" data-tab="test" aria-selected="false">AI test</button>
+<button role="tab" data-tab="results" aria-selected="false">Results</button>
+</nav></div></header>
+<main>
+
+<section id="calc">
+<h2>Price calculator</h2>
+<div class="cols">
+<div class="card">
+<label>Start from a garment<select id="preset"></select></label>
+<label>Description<textarea id="desc" rows="2" maxlength="500"></textarea></label>
+<div class="row"><button id="fillReal">Fill in real prices</button><button id="fillAI">Let AI estimate the costs</button></div>
+<div id="calcMsg" class="msg soft" role="status"></div>
+<div class="pair">
+<label>Number of pieces<input id="qty" type="number" min="1" value="50"></label>
+<label>Garment, DKK per piece<input id="garment" type="number" min="0" step="0.01"></label>
+<label>Print or embroidery, DKK per piece<input id="deco" type="number" min="0" step="0.01"></label>
+<label>Setup fee, DKK per order<input id="setup" type="number" min="0" step="0.01"></label>
+<label>Labels and packaging, DKK per piece<input id="pack" type="number" min="0" step="0.01" value="8"></label>
+<label>Shipping to you, DKK per order<input id="ship" type="number" min="0" step="1" value="400"></label>
+<label>Customs, % of garment and print<input id="duty" type="number" min="0" step="0.1" value="0"></label>
+<label>Payment fee, % of shop price<input id="fee" type="number" min="0" step="0.1" value="2"></label>
+<label>Target margin, % of price before VAT<input id="margin" type="number" min="0" max="95" value="60"></label>
+</div>
+<p class="soft" style="font-size:14px">Labels, shipping, payment fee and margin start with example values. Change them to your own.</p>
+</div>
+<div class="card" aria-live="polite">
+<div class="soft">Suggested shop price, including 25% VAT</div>
+<div class="big" id="oPrice">–</div>
+<dl id="oList"></dl>
+</div></div>
+</section>
+
+<section id="real" hidden>
+<h2>Real prices</h2>
+<p>Published prices collected on 22 December 2026, before any AI estimate was made. All amounts are DKK per piece, before VAT and shipping. The setup fee is spread over the order.</p>
+<div class="scroll"><table id="realTable"></table></div>
+<button id="dlReal">Download real prices (CSV)</button>
+<h3>How the numbers were made</h3>
+<p>Exchange rates, 18 December 2026: 1 EUR = 7.4756, 1 USD = 6.9839, 1 GBP = 8.9370 DKK.</p>
+<p>The two knitted sweaters are published as a price range for 50 pieces, so the middle of the range is used. They are compared at 50 pieces only.</p>
+<p>Embroidery is the difference between the embroidered and the blank price at TKNP. The difference is the same for two different T-shirts, which shows that their embroidered price includes the garment.</p>
+<p>The shop prices come from one Danish brand, Colorful Standard, for similar garments without a print. They are a reference point, not the correct answer.</p>
+</section>
+
+<section id="test" hidden>
+<h2>AI test</h2>
+<p>The AI gets only the description of each garment. It never sees the real prices. Each garment is asked several times in separate requests, to see if the answers are stable.</p>
+<div class="card">
+<div class="pair"><label>Model<select id="model" disabled><option value="">Loading…</option></select></label>
+<label>Times to ask about each garment<input id="reps" type="number" min="1" max="10" value="5"></label></div>
+<label>Seconds between requests<input id="wait" type="number" min="0" value="7"></label>
+<div class="row"><button class="main" id="run" disabled>Start test</button><button id="stop" disabled>Stop</button></div>
+<progress id="prog" value="0" max="1"></progress>
+<div id="testMsg" class="msg" role="status"></div>
+</div>
+<h3>The exact question</h3>
+<pre id="promptView"></pre>
+</section>
+
+<section id="results" hidden>
+<h2>Results</h2>
+<div id="resBody"></div>
+</section>
+</main>
+
+<script>
+"use strict";
+// Paste your Cloudflare Worker address between the quotes. The address is not secret. Never put the Gemini key here.
+const WORKER_URL="https://clothing-price-ai.saranpreetsingh50.workers.dev";
+const FX={EUR:7.4756,USD:6.9839,GBP:8.9370,DKK:1}, QTY=[50,100,250];
+const URLS={
+ ic150:"https://tknp.io/en/products/fruit-of-the-loom/0614300", sp205:"https://tknp.io/en/products/fruit-of-the-loom/0610440",
+ creator:"https://organicblank.com/products/stanley-stella-sttu169-creator-2-0-t-shirt-4", free:"https://organicblank.com/products/stanley-stella-sttu788-freestyler-t-shirt",
+ sweat:"https://www.gopromotional.co.uk/branded-products/fruit-of-the-loom-classic-set-in-sweatshirt", changer:"https://organicblank.com/products/stanley-stella-stsu178-changer-2-0-crewnecks-1",
+ cruiser:"https://organicblank.com/products/stanley-stella-stsu177-cruiser-2-0-hoodie-4", knit:"https://mysweaterfactory.com/low-moq-knitwear-manufacturing-whats-realistic/",
+ print:"https://tojtryk.dk/blogs/firmatoj-blogs/trykpriser-2026", shop:"https://colorfulstandard.com/en-dk/collections/colorful-standard"};
+const SMALL={cur:"DKK",p:[25,23,20],setup:199,src:"print"}, BACK={cur:"DKK",p:[38,34,30],setup:199,src:"print"},
+ EMB={cur:"EUR",p:[3.89,2.93,2.43],setup:0,src:"ic150"}, NONE={cur:"DKK",p:[0,0,0],setup:0};
+// Prices exactly as published, in the currency of the source.
+const G=[
+ {id:1,name:"Basic T-shirt, no print",d:"Unisex T-shirt, 100% cotton, 150 g/m², regular fit, branded blank (not custom made), no print.",cur:"EUR",p:[2.03,1.96,1.86],src:"ic150",deco:NONE},
+ {id:2,name:"Heavier T-shirt, chest print",d:"Unisex T-shirt, 100% cotton, 205 g/m², regular fit, branded blank (not custom made), with a one-colour chest print up to 10 cm.",cur:"EUR",p:[3.23,3.12,2.97],src:"sp205",deco:SMALL},
+ {id:3,name:"Organic T-shirt, chest print",d:"Unisex T-shirt, 100% organic cotton, 180 g/m², medium fit, premium branded blank (not custom made), with a one-colour chest print up to 10 cm.",cur:"EUR",p:[5.98,5.57,5.17],src:"creator",deco:SMALL,shop:250},
+ {id:4,name:"Heavy relaxed T-shirt, back print",d:"Unisex heavyweight T-shirt, 100% organic cotton, 240 g/m², relaxed fit, premium branded blank (not custom made), with a one-colour back print up to 30 cm.",cur:"EUR",p:[11.96,11.15,10.33],src:"free",deco:BACK,shop:250},
+ {id:5,name:"Heavy relaxed T-shirt, embroidery",d:"Unisex heavyweight T-shirt, 100% organic cotton, 240 g/m², relaxed fit, premium branded blank (not custom made), with a small embroidered chest logo of about 8 × 10 cm.",cur:"EUR",p:[11.96,11.15,10.33],src:"free",deco:EMB,shop:250},
+ {id:6,name:"Basic sweatshirt, logo print",d:"Unisex crew neck sweatshirt, 80% cotton and 20% polyester, 280 g/m², branded blank (not custom made), with a one-colour printed logo.",cur:"GBP",p:[11.66,10.87,10.49],src:"sweat",deco:NONE,note:"Price includes the logo"},
+ {id:7,name:"Organic sweatshirt, embroidery",d:"Unisex crew neck sweatshirt, 100% organic cotton, 350 g/m², premium branded blank (not custom made), with a small embroidered chest logo of about 8 × 10 cm.",cur:"USD",p:[23.76,22.14,20.52],src:"changer",deco:EMB,shop:525},
+ {id:8,name:"Organic hoodie, back print",d:"Unisex hoodie, 100% organic cotton, 350 g/m², premium branded blank (not custom made), with a one-colour back print up to 30 cm.",cur:"EUR",p:[24.02,22.38,20.75],src:"cruiser",deco:BACK,shop:600},
+ {id:9,name:"Knitted sweater, acrylic/cotton",d:"Custom made knitted crew neck sweater, solid colour, acrylic and cotton blend, produced by a low-minimum knitwear factory in China. Factory price without labels, freight or customs.",cur:"USD",range:[12,18],src:"knit",deco:NONE},
+ {id:10,name:"Knitted sweater, merino wool",d:"Custom made knitted crew neck sweater, solid colour, merino wool, produced by a low-minimum knitwear factory in China. Factory price without labels, freight or customs.",cur:"USD",range:[28,42],src:"knit",deco:NONE,shop:800}
+];
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kr=(x,d=0)=>x.toLocaleString("en-DK",{minimumFractionDigits:d,maximumFractionDigits:d})+" kr.";
+const pct=(x,sign)=>(sign&&x>0?"+":"")+(x*100).toFixed(0)+"%";
+const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+
+function realParts(g,q){
+ const i=QTY.indexOf(q); if(i<0||(g.range&&q!==50))return null;
+ const garment=(g.range?(g.range[0]+g.range[1])/2:g.p[i])*FX[g.cur];
+ return {garment,deco:g.deco.p[i]*FX[g.deco.cur],setup:g.deco.setup};
+}
+function realCost(g,q){const r=realParts(g,q);return r?r.garment+r.deco+r.setup/q:null}
+function calc(v){
+ const setupU=v.setup/v.qty,shipU=v.ship/v.qty,duty=(v.garment+v.deco)*v.duty/100;
+ const cost=v.garment+v.deco+v.pack+setupU+shipU+duty, share=1-v.margin/100-1.25*v.fee/100;
+ if(!(share>0))return {cost,bad:true};
+ const net=cost/share,shop=net*1.25,fee=shop*v.fee/100;
+ return {cost,setupU,shipU,duty,net,vat:shop-net,shop,fee,profit:net-fee-cost,order:cost*v.qty,breakEven:Math.ceil(cost*v.qty/(net-fee)-1e-9)};
+}
+const F=["qty","garment","deco","setup","pack","ship","duty","fee","margin"];
+function show(){
+ const v={};let ok=true;for(const f of F){v[f]=parseFloat($(f).value);if(!isFinite(v[f])||v[f]<0)ok=false}
+ if(!ok||v.qty<1){$("oPrice").textContent="–";$("oList").innerHTML="<dt>Fill in every field with a number</dt><dd></dd>";return}
+ const r=calc(v);
+ if(r.bad){$("oPrice").textContent="–";$("oList").innerHTML="<dt class=err>The margin and payment fee are too high together</dt><dd></dd>";return}
+ $("oPrice").textContent=kr(r.shop);
+ $("oList").innerHTML=[["Price before VAT",kr(r.net,2)],["VAT to the state",kr(r.vat,2)],["Payment fee",kr(r.fee,2)],["Total cost per piece",kr(r.cost,2)],["of which setup and shipping",kr(r.setupU+r.shipU,2)],["Profit per piece sold",kr(r.profit,2)],["Money needed for the order",kr(r.order)],["Pieces to sell to get it back",r.breakEven+" of "+v.qty]].map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join("");
+}
+F.forEach(f=>$(f).addEventListener("input",show));
+$("preset").innerHTML=G.map((g,i)=>`<option value="${i}">${g.id}. ${esc(g.name)}</option>`).join("");
+function put(p){for(const k of ["garment","deco","setup"])$(k).value=(+p[k]).toFixed(2);show()}
+function fillReal(){
+ const g=G[$("preset").value];let q=+$("qty").value,note="";
+ const allowed=g.range?[50]:QTY; const use=allowed.filter(x=>x<=q).pop()||50;
+ if(use!==q)note=` Prices are published for ${allowed.join(", ")} pieces; the ${use}-piece price is used.`;
+ put(realParts(g,use));$("calcMsg").className="msg soft";$("calcMsg").textContent="Real published prices filled in."+note;
+}
+$("preset").onchange=()=>{$("desc").value=G[$("preset").value].d;fillReal()};$("fillReal").onclick=fillReal;
+
+/* ---------- AI ---------- */
+const prompt=d=>`You are helping a new clothing brand in Denmark plan its first order. Estimate realistic supplier prices for a small business buyer in Europe in December 2026.
+
+Garment: ${d}
+
+Give your best single estimate in Danish kroner (DKK), before VAT and without shipping, for orders of 50, 100 and 250 pieces:
+- garment_50, garment_100, garment_250: price per piece for the garment without decoration
+- decoration_50, decoration_100, decoration_250: price per piece for the print or embroidery (0 if there is none)
+- setup_fee: one-time setup fee for the whole order (0 if there is none)
+- shop_price: normal shop price in Denmark for one such garment without decoration from a quality everyday brand, including 25% VAT`;
+const KEYS=["garment_50","garment_100","garment_250","decoration_50","decoration_100","decoration_250","setup_fee","shop_price"];
+$("promptView").textContent=prompt("[description of the garment]");
+class ApiError extends Error{constructor(m,s,w){super(m);this.status=s;this.wait=w}}
+async function api(path,body){
+ if(!WORKER_URL)throw new ApiError("The Cloudflare Worker address is missing in index.html.",0);
+ let r;try{r=await fetch(WORKER_URL.replace(/\/+$/,"")+path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})}
+ catch(e){throw new ApiError("Could not reach the Cloudflare Worker. Open the page from your GitHub website and check the Worker address.",-1)}
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){const m=j.error&&j.error.message||"Error "+r.status,w=/retry in ([\d.]+)s/i.exec(m);throw new ApiError(m,r.status,w?+w[1]:0)}
+ return j;
+}
+async function ask(model,d){
+ const j=await api("/estimate",{model,description:d});
+ const parts=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[];
+ let o;try{o=JSON.parse(parts.filter(p=>!p.thought).map(p=>p.text||"").join(""))}catch(e){throw new ApiError("The AI did not return valid numbers.",-2)}
+ for(const k of KEYS)if(typeof o[k]!=="number"||!isFinite(o[k])||o[k]<0)throw new ApiError("The AI left out a number: "+k,-2);
+ return o;
+}
+let DATA=[];try{DATA=JSON.parse(localStorage.getItem("brand-ai-test")||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem("brand-ai-test",JSON.stringify(DATA))}catch(e){}};
+const say=(m,bad)=>{$("testMsg").textContent=m;$("testMsg").className="msg"+(bad?" err":"")};
+async function loadModels(){
+ if($("model").value)return;
+ const j=await api("/models");
+ const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace("models/","")).filter(n=>/^gemini-/.test(n)&&!/(image|tts|audio|live|embed|robotics|computer)/.test(n));
+ if(!ms.length)throw new ApiError("No Gemini text models found.",0);
+ const best=ms.find(n=>/flash/.test(n)&&!/lite|preview|exp/.test(n))||ms[0];
+ $("model").innerHTML=ms.map(m=>`<option${m===best?" selected":""}>${esc(m)}</option>`).join("");$("model").disabled=false;$("run").disabled=false;
+}
+async function openTest(){if($("model").value)return;say("Loading models…");try{await loadModels();say("Ready. Choose a model and start.")}catch(e){say(e.message,true)}}
+$("fillAI").onclick=async()=>{
+ const m=$("calcMsg");m.className="msg soft";
+ m.textContent="Asking the AI…";$("fillAI").disabled=true;
+ try{await loadModels();const o=await ask($("model").value,$("desc").value),q=+$("qty").value,u=q>=250?250:q>=100?100:50;
+  put({garment:o["garment_"+u],deco:o["decoration_"+u],setup:o.setup_fee});m.textContent=`AI estimate filled in, using its ${u}-piece price. These are guesses, not quotes.`;
+ }catch(e){m.className="msg err";m.textContent=e.message}
+ $("fillAI").disabled=false;
+};
+let stopFlag=false,wake=null;
+const sleep=s=>new Promise(r=>{const t=setTimeout(r,s*1000);wake=()=>{clearTimeout(t);r()}});
+$("stop").onclick=()=>{stopFlag=true;if(wake)wake()};
+$("run").onclick=async()=>{
+ const model=$("model").value,reps=Math.min(10,Math.max(1,parseInt($("reps").value)||5)),wait=Math.max(0,+$("wait").value||0);
+ const todo=[];for(let r=1;r<=reps;r++)for(const g of G)if(!DATA.some(x=>x.model===model&&x.id===g.id&&x.run===r))todo.push([g,r]);
+ const total=reps*G.length;let done=total-todo.length,problem="";
+ $("run").disabled=true;$("stop").disabled=false;stopFlag=false;$("prog").max=total;$("prog").value=done;
+ outer:for(const [g,r] of todo){
+  for(let tries=0;;tries++){
+   if(stopFlag)break outer;
+   say(`Asking about ${g.name}, round ${r}. ${done} of ${total} answers saved.`);
+   try{const o=await ask(model,g.d);DATA.push({model,id:g.id,run:r,time:new Date().toISOString(),...o});save();done++;$("prog").value=done;render();break}
+   catch(e){
+    if([400,401,403,404,0].includes(e.status)||tries>=4){problem=e.message;break outer}
+    const w=Math.max(e.wait||0,e.status===429?30:5);say(`${e.message.slice(0,160)} Trying again in ${Math.ceil(w)} seconds.`,true);await sleep(w);
+   }}
+  if(done<total&&!stopFlag)await sleep(wait);
+ }
+ $("run").disabled=false;$("stop").disabled=true;
+ if(problem)say(`Stopped: ${problem} ${done} of ${total} answers are saved. Press Start test to continue later.`,true);
+ else say(done===total?"Finished. Open the Results tab.":`Stopped. ${done} of ${total} answers are saved. Press Start test to continue.`);
+ render();
+};
+
+/* ---------- Analysis ---------- */
+function analyse(rows,margin=.6){
+ const out=[];
+ for(const g of G){const rs=rows.filter(x=>x.id===g.id);if(!rs.length)continue;
+  for(const q of QTY){const real=realCost(g,q);if(real===null)continue;
+   const est=rs.map(x=>x["garment_"+q]+x["decoration_"+q]+x.setup_fee/q),ai=median(est),price=ai/(1-margin);
+   out.push({g,q,n:rs.length,real,ai,err:ai/real-1,spread:(Math.max(...est)-Math.min(...est))/ai,trueMargin:1-real/price,extra:(real-ai)*q,inRange:g.range?ai>=g.range[0]*FX[g.cur]&&ai<=g.range[1]*FX[g.cur]:null});
+  }}
+ return out;
+}
+function render(){
+ const box=$("resBody"),models=[...new Set(DATA.map(x=>x.model))];
+ if(!models.length){box.innerHTML="<p>No results yet. Run the AI test first, and the comparison appears here.</p>";return}
+ const cur=$("rModel")&&models.includes($("rModel").value)?$("rModel").value:models[models.length-1];
+ const rows=DATA.filter(x=>x.model===cur),a=analyse(rows),at50=a.filter(x=>x.q===50),max=Math.max(...at50.flatMap(x=>[x.real,x.ai]));
+ const under=at50.filter(x=>x.err<0).length,shops=G.filter(g=>g.shop&&rows.some(x=>x.id===g.id));
+ box.innerHTML=`<label style="max-width:340px">Model<select id="rModel">${models.map(m=>`<option${m===cur?" selected":""}>${esc(m)}</option>`).join("")}</select></label>
+<p class="soft">${rows.length} answers, ${at50.length} of 10 garments. The AI number is the middle answer (median) across the rounds.</p>
+<div class="stats">
+<div class="card"><b>${pct(mean(a.map(x=>Math.abs(x.err))))}</b>average error</div>
+<div class="card"><b>${a.filter(x=>Math.abs(x.err)<=.25).length} of ${a.length}</b>estimates within 25% of the real cost</div>
+<div class="card"><b>${under} of ${at50.length}</b>garments guessed too cheap, at 50 pieces</div>
+<div class="card"><b>${pct(mean(a.map(x=>x.spread)))}</b>average gap between highest and lowest answer</div></div>
+<h3>Cost per piece at 50 pieces</h3>
+<div class="card"><div class="key soft"><span><i style="background:var(--real)"></i>Real</span><span><i style="background:var(--ai)"></i>AI</span></div>
+${at50.map(x=>`<div class="bar"><span>${esc(x.g.name)}</span><div><div><i style="width:${x.real/max*75}%;background:var(--real)"></i>${kr(x.real)}</div><div><i style="width:${x.ai/max*75}%;background:var(--ai)"></i>${kr(x.ai)}</div></div></div>`).join("")}</div>
+<h3>What happens if the brand trusts the AI</h3>
+<p>The brand sets its price to earn a 60% margin, based on the AI's cost. The table shows the margin it really gets when it pays the real cost.</p>
+<div class="scroll"><table><tr><th>Garment</th><th class=n>Pieces</th><th class=n>Real cost</th><th class=n>AI cost</th><th class=n>Error</th><th class=n>Gap between answers</th><th class=n>Real margin</th><th class=n>Extra cost of the order</th></tr>
+${a.map(x=>`<tr><td>${esc(x.g.name)}${x.inRange===null?"":`<br><span class=soft>${x.inRange?"Inside":"Outside"} the published range</span>`}</td><td class=n>${x.q}</td><td class=n>${kr(x.real,2)}</td><td class=n>${kr(x.ai,2)}</td><td class=n>${pct(x.err,true)}</td><td class=n>${pct(x.spread)}</td><td class=n>${pct(x.trueMargin)}</td><td class=n>${kr(x.extra)}</td></tr>`).join("")}</table></div>
+<p class="soft">A negative extra cost means the order was cheaper than the AI said.</p>
+${shops.length?`<h3>Shop price compared with Colorful Standard</h3><div class="scroll"><table><tr><th>Garment</th><th class=n>Colorful Standard</th><th class=n>AI</th><th class=n>Difference</th></tr>${shops.map(g=>{const s=median(rows.filter(x=>x.id===g.id).map(x=>x.shop_price));return `<tr><td>${esc(g.name)}</td><td class=n>${kr(g.shop)}</td><td class=n>${kr(s)}</td><td class=n>${pct(s/g.shop-1,true)}</td></tr>`}).join("")}</table></div>`:""}
+<div class="row"><button id="dlRaw">Download all answers (CSV)</button><button id="dlRes">Download comparison (CSV)</button><button id="clear">Delete results for this model</button></div>`;
+ $("rModel").onchange=render;
+ $("dlRaw").onclick=()=>csv("ai_answers.csv",[["model","garment_id","round","time",...KEYS],...DATA.map(x=>[x.model,x.id,x.run,x.time,...KEYS.map(k=>x[k])])]);
+ $("dlRes").onclick=()=>csv("comparison.csv",[["model","garment","pieces","answers","real_cost_dkk","ai_cost_dkk","error","gap_between_answers","real_margin","extra_cost_order_dkk"],...models.flatMap(m=>analyse(DATA.filter(x=>x.model===m)).map(x=>[m,x.g.name,x.q,x.n,x.real.toFixed(2),x.ai.toFixed(2),x.err.toFixed(4),x.spread.toFixed(4),x.trueMargin.toFixed(4),x.extra.toFixed(2)]))]);
+ $("clear").onclick=()=>{if(confirm("Delete all saved answers for "+cur+"?")){DATA=DATA.filter(x=>x.model!==cur);save();render()}};
+}
+function csv(name,rows){const t=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\r\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const cell=(g,q)=>{const r=realCost(g,q);return r===null?"–":kr(r,2)};
+$("realTable").innerHTML="<tr><th>Garment</th>"+QTY.map(q=>`<th class=n>${q} pieces</th>`).join("")+"<th class=n>Shop price incl. VAT</th><th>Sources</th></tr>"+G.map(g=>`<tr><td><b>${g.id}. ${esc(g.name)}</b><br><span class=soft>${esc(g.d)}${g.range?` Published range: ${kr(g.range[0]*FX.USD)} to ${kr(g.range[1]*FX.USD)}`:""}${g.note?" "+g.note+".":""}</span></td>${QTY.map(q=>`<td class=n>${cell(g,q)}</td>`).join("")}<td class=n>${g.shop?kr(g.shop):"–"}</td><td><a href="${URLS[g.src]}" target="_blank" rel="noopener">Garment</a>${g.deco.src?`<br><a href="${URLS[g.deco.src]}" target="_blank" rel="noopener">${g.deco===EMB?"Embroidery":"Print"}</a>`:""}${g.shop?`<br><a href="${URLS.shop}" target="_blank" rel="noopener">Shop</a>`:""}</td></tr>`).join("");
+$("dlReal").onclick=()=>csv("real_prices.csv",[["id","garment","description","pieces","garment_dkk","decoration_dkk","setup_fee_order_dkk","total_per_piece_dkk","source_currency","shop_price_dkk","garment_source","decoration_source"],...G.flatMap(g=>QTY.filter(q=>realParts(g,q)).map(q=>{const r=realParts(g,q);return [g.id,g.name,g.d,q,r.garment.toFixed(2),r.deco.toFixed(2),r.setup,realCost(g,q).toFixed(2),g.cur,g.shop||"",URLS[g.src],g.deco.src?URLS[g.deco.src]:""]}))]);
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>{x.setAttribute("aria-selected",x===b);$(x.dataset.tab).hidden=x!==b});if(b.dataset.tab==="results")render();if(b.dataset.tab==="test")openTest()});
+$("desc").value=G[0].d;fillReal();render();
+</script>
+</body>
+</html>
