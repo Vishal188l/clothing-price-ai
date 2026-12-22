@@ -96,6 +96,7 @@ progress{width:100%;height:10px;accent-color:var(--real)}
 <p>IndiaMART may ask you to sign in after you have opened a few pages. The Alibaba sweatshirt for garment 7 is sold as an embroidered model, so embroidery may already be in its price.</p>
 <p>These are asking prices on a marketplace, not quotes. IndiaMART prices are often meant for buyers in India. Quality, customs handling fees and samples are not included. The European prices do not include delivery either.</p>
 <h3>How the numbers were made</h3>
+<p><b>Correction after the AI test:</b> the first version used the price of a white T-shirt for garments 1 and 2. White is cheaper than other colours, and the AI was not told a colour. Both now use the price for black. This makes the AI's error smaller for these two garments.</p>
 <p>Garments 4 and 5 are the same T-shirt on purpose. Only the decoration is different, which shows if the AI understands the price of print and embroidery. Garments with the same type of print also share the same print price list.</p>
 <p>Exchange rates, 18 December 2026: 1 EUR = 7.4756, 1 USD = 6.9839, 1 GBP = 8.9370, 1 INR = 0.0757 DKK.</p>
 <p>The two knitted sweaters are published as a price range for 50 pieces, so the middle of the range is used. They are compared at 50 pieces only.</p>
@@ -139,8 +140,8 @@ const SMALL={cur:"DKK",p:[25,23,20],setup:199,src:"print"}, BACK={cur:"DKK",p:[3
  EMB={cur:"EUR",p:[3.89,2.93,2.43],setup:0,src:"ic150"}, NONE={cur:"DKK",p:[0,0,0],setup:0};
 // Prices exactly as published, in the currency of the source.
 const G=[
- {id:1,name:"Basic T-shirt, no print",d:"Unisex T-shirt, 100% cotton, 150 g/m², regular fit, branded blank (not custom made), no print.",cur:"EUR",p:[2.03,1.96,1.86],src:"ic150",deco:NONE},
- {id:2,name:"Heavier T-shirt, chest print",d:"Unisex T-shirt, 100% cotton, 205 g/m², regular fit, branded blank (not custom made), with a one-colour chest print up to 10 cm.",cur:"EUR",p:[3.23,3.12,2.97],src:"sp205",deco:SMALL},
+ {id:1,name:"Basic T-shirt, no print",d:"Unisex T-shirt, 100% cotton, 150 g/m², regular fit, branded blank (not custom made), no print.",cur:"EUR",p:[2.52,2.44,2.32],src:"ic150",deco:NONE},
+ {id:2,name:"Heavier T-shirt, chest print",d:"Unisex T-shirt, 100% cotton, 205 g/m², regular fit, branded blank (not custom made), with a one-colour chest print up to 10 cm.",cur:"EUR",p:[3.84,3.71,3.53],src:"sp205",deco:SMALL},
  {id:3,name:"Organic T-shirt, chest print",d:"Unisex T-shirt, 100% organic cotton, 180 g/m², medium fit, premium branded blank (not custom made), with a one-colour chest print up to 10 cm.",cur:"DKK",p:[46.23,43.08,39.93],src:"creator",deco:SMALL,shop:250},
  {id:4,name:"Heavy relaxed T-shirt, back print",d:"Unisex heavyweight T-shirt, 100% organic cotton, 240 g/m², relaxed fit, premium branded blank (not custom made), with a one-colour back print up to 30 cm.",cur:"DKK",p:[92.53,86.22,79.91],src:"free",deco:BACK,shop:250},
  {id:5,name:"Heavy relaxed T-shirt, embroidery",d:"Unisex heavyweight T-shirt, 100% organic cotton, 240 g/m², relaxed fit, premium branded blank (not custom made), with a small embroidered chest logo of about 8 × 10 cm.",cur:"DKK",p:[92.53,86.22,79.91],src:"free",deco:EMB,shop:250},
@@ -176,6 +177,12 @@ function landed(x){
 // Garment 10 is already a factory price from China, so freight and customs are added before comparing.
 function comparePrice(id){const g=G.find(k=>k.id===id),c=realCost(g,50),x=FACTORY.find(k=>k.id===id);return g.range?(c+x.kg*freight()*FX.USD)*(1+DUTY.China):c}
 const factoryCost=(id,from)=>{const x=FACTORY.find(k=>k.id===id&&k.from===from);return x?landed(x).total:null};
+// Second check: the same or an equal garment, black unless noted, at more European sellers. 50 pieces, before VAT and decoration.
+const MORE=[
+ {id:1,offers:[["TKNP",2.52,"EUR",URLS.ic150],["TKNP, white",2.03,"EUR",URLS.ic150],["Wordans UK",3.51/1.2,"GBP","https://www.wordans.co.uk/fruit-of-the-loom-61-430-0-iconic-t-513765"]]},
+ {id:4,offers:[["OrganicBlank",92.53,"DKK",URLS.free],["TKNP",14.00,"EUR","https://tknp.io/en/products/stanley-stella/STTU788"],["Galvi",14.65,"EUR","https://www.galvi.at/en/produkt/freestyler"]]},
+ {id:8,offers:[["OrganicBlank",185.85,"DKK",URLS.cruiser],["TKNP, white",28.06,"EUR","https://tknp.io/en/products/stanley-stella/STSU177"],["Galvi",28.79,"EUR","https://www.galvi.at/en/produkt/cruiser-2-0"]]}
+];
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const kr=(x,d=0)=>x.toLocaleString("en-DK",{minimumFractionDigits:d,maximumFractionDigits:d})+" kr.";
 const pct=(x,sign)=>(sign&&x>0?"+":"")+(x*100).toFixed(0)+"%";
@@ -314,6 +321,9 @@ function render(){
 <h3>Cost per piece at 50 pieces</h3>
 <div class="card"><div class="key soft"><span><i style="background:var(--real)"></i>Real</span><span><i style="background:var(--ai)"></i>AI</span></div>
 ${at50.map(x=>`<div class="bar"><span>${esc(x.g.name)}</span><div><div><i style="width:${x.real/max*75}%;background:var(--real)"></i>${kr(x.real)}</div><div><i style="width:${x.ai/max*75}%;background:var(--ai)"></i>${kr(x.ai)}</div></div></div>`).join("")}</div>
+<h3>Check against more European sellers</h3>
+<p>For three garments, the same product was found at more than one seller. This shows if an AI error is real, or if one seller is just cheap or expensive. Price per piece at 50 pieces, without print.</p>
+<div class="scroll"><table><tr><th>Garment</th><th>Sellers</th><th class=n>Lowest</th><th class=n>Highest</th><th class=n>AI</th><th>Result</th></tr>${MORE.filter(m=>rows.some(x=>x.id===m.id)).map(m=>{const p=m.offers.map(o=>o[1]*FX[o[2]]),lo=Math.min(...p),hi=Math.max(...p),ai=median(rows.filter(x=>x.id===m.id).map(x=>x.garment_50));return `<tr><td>${esc(G.find(g=>g.id===m.id).name)}</td><td>${m.offers.map((o,i)=>`<a href="${o[3]}" target="_blank" rel="noopener">${esc(o[0])}</a>: ${kr(p[i],2)}`).join("<br>")}</td><td class=n>${kr(lo,2)}</td><td class=n>${kr(hi,2)}</td><td class=n>${kr(ai,2)}</td><td>${ai<lo?pct(ai/lo-1,true)+" below the cheapest":ai>hi?pct(ai/hi-1,true)+" above the most expensive":"Inside the range"}</td></tr>`}).join("")}</table></div>
 <h3>Is the AI closer to Europe, India or China?</h3>
 <p>Cost per piece at 50 pieces. India and China include freight, customs and decoration. The AI was asked about prices without shipping, so compare these with care.</p>
 <div class="scroll"><table><tr><th>Garment</th><th class=n>AI</th><th class=n>Europe</th><th class=n>India</th><th class=n>China</th><th>Closest to the AI</th></tr>${at50.filter(x=>!x.g.range&&FACTORY.some(k=>k.id===x.g.id)).map(x=>{const o={Europe:x.real,India:factoryCost(x.g.id,"India"),China:factoryCost(x.g.id,"China")};const near=Object.keys(o).filter(k=>o[k]!==null).sort((a,b)=>Math.abs(o[a]-x.ai)-Math.abs(o[b]-x.ai))[0];return `<tr><td>${esc(x.g.name)}</td><td class=n>${kr(x.ai)}</td>${["Europe","India","China"].map(k=>`<td class=n>${o[k]===null?"–":kr(o[k])}</td>`).join("")}<td>${near}</td></tr>`}).join("")}</table></div>
