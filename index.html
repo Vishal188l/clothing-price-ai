@@ -83,11 +83,21 @@ progress{width:100%;height:10px;accent-color:var(--real)}
 
 <section id="real" hidden>
 <h2>Real prices</h2>
-<p>Published prices collected on 22 December 2026, before any AI estimate was made. All amounts are DKK per piece, before VAT and shipping. The setup fee is spread over the order.</p>
+<p>Published prices from suppliers in Europe, and from one knitwear factory in China for garments 9 and 10. They were collected on 22 December 2026. Every link was then opened and the prices were corrected the same day. All amounts are DKK per piece, before VAT and shipping. The setup fee is spread over the order.</p>
 <div class="scroll"><table id="realTable"></table></div>
 <button id="dlReal">Download real prices (CSV)</button>
+<h3>Is it cheaper to buy from India or China?</h3>
+<p>Listings from IndiaMART and Alibaba for the garments where a similar product was found, for an order of 50 pieces. Freight, customs and the print or embroidery in Denmark are added, so the total can be compared with the European price.</p>
+<label style="max-width:260px">Freight, USD per kg<input id="freight" type="number" min="0" step="0.5" value="12.24"></label>
+<div class="scroll"><table id="factoryTable"></table></div>
+<p>Freight starts at 12.24 USD per kg, a <a href="https://www.sino-shipping.com/freight-china-denmark/" target="_blank" rel="noopener">published express rate from China to Denmark</a> for December 2026. The same rate is used for India. The weight of each piece is an estimate.</p>
+<p>Customs is 12% from China and 9.6% from India (<a href="https://trishaktiapparel.com/duty-comparison/" target="_blank" rel="noopener">source</a>). The EU and India signed a trade agreement on 16 December 2026 that will remove the customs on Indian clothes, but it is <a href="https://fashionunited.uk/news/business/india-and-eu-sign-landmark-free-trade-agreement-eliminating-duties-on-textiles-apparel-and-leather/2026121891908" target="_blank" rel="noopener">not in force yet</a>.</p>
+<p><b>Not the same quality:</b> the European garments 4, 5, 7 and 8 are organic cotton. The listings from India and China are ordinary cotton, so part of the price difference is quality, not only country.</p>
+<p>IndiaMART may ask you to sign in after you have opened a few pages. The Alibaba sweatshirt for garment 7 is sold as an embroidered model, so embroidery may already be in its price.</p>
+<p>These are asking prices on a marketplace, not quotes. IndiaMART prices are often meant for buyers in India. Quality, customs handling fees and samples are not included. The European prices do not include delivery either.</p>
 <h3>How the numbers were made</h3>
-<p>Exchange rates, 18 December 2026: 1 EUR = 7.4756, 1 USD = 6.9839, 1 GBP = 8.9370 DKK.</p>
+<p>Garments 4 and 5 are the same T-shirt on purpose. Only the decoration is different, which shows if the AI understands the price of print and embroidery. Garments with the same type of print also share the same print price list.</p>
+<p>Exchange rates, 18 December 2026: 1 EUR = 7.4756, 1 USD = 6.9839, 1 GBP = 8.9370, 1 INR = 0.0757 DKK.</p>
 <p>The two knitted sweaters are published as a price range for 50 pieces, so the middle of the range is used. They are compared at 50 pieces only.</p>
 <p>Embroidery is the difference between the embroidered and the blank price at TKNP. The difference is the same for two different T-shirts, which shows that their embroidered price includes the garment.</p>
 <p>The shop prices come from one Danish brand, Colorful Standard, for similar garments without a print. They are a reference point, not the correct answer.</p>
@@ -118,11 +128,11 @@ progress{width:100%;height:10px;accent-color:var(--real)}
 "use strict";
 // Paste your Cloudflare Worker address between the quotes. The address is not secret. Never put the Gemini key here.
 const WORKER_URL="https://clothing-price-ai.saranpreetsingh50.workers.dev";
-const FX={EUR:7.4756,USD:6.9839,GBP:8.9370,DKK:1}, QTY=[50,100,250];
+const FX={EUR:7.4756,USD:6.9839,GBP:8.9370,INR:0.0757,DKK:1}, QTY=[50,100,250];
 const URLS={
  ic150:"https://tknp.io/en/products/fruit-of-the-loom/0614300", sp205:"https://tknp.io/en/products/fruit-of-the-loom/0610440",
  creator:"https://organicblank.com/products/stanley-stella-sttu169-creator-2-0-t-shirt-4", free:"https://organicblank.com/products/stanley-stella-sttu788-freestyler-t-shirt",
- sweat:"https://www.gopromotional.co.uk/branded-products/fruit-of-the-loom-classic-set-in-sweatshirt", changer:"https://organicblank.com/products/stanley-stella-stsu178-changer-2-0-crewnecks-1",
+ sweat:"https://www.gopromotional.co.uk/branded-products/fruit-of-the-loom-classic-set-in-sweatshirt", changer:"https://organicblank.com/products/stanley-stella-stsu178-changer-2-0-crewnecks-4",
  cruiser:"https://organicblank.com/products/stanley-stella-stsu177-cruiser-2-0-hoodie-4", knit:"https://mysweaterfactory.com/low-moq-knitwear-manufacturing-whats-realistic/",
  print:"https://tojtryk.dk/blogs/firmatoj-blogs/trykpriser-2026", shop:"https://colorfulstandard.com/en-dk/collections/colorful-standard"};
 const SMALL={cur:"DKK",p:[25,23,20],setup:199,src:"print"}, BACK={cur:"DKK",p:[38,34,30],setup:199,src:"print"},
@@ -131,15 +141,41 @@ const SMALL={cur:"DKK",p:[25,23,20],setup:199,src:"print"}, BACK={cur:"DKK",p:[3
 const G=[
  {id:1,name:"Basic T-shirt, no print",d:"Unisex T-shirt, 100% cotton, 150 g/m², regular fit, branded blank (not custom made), no print.",cur:"EUR",p:[2.03,1.96,1.86],src:"ic150",deco:NONE},
  {id:2,name:"Heavier T-shirt, chest print",d:"Unisex T-shirt, 100% cotton, 205 g/m², regular fit, branded blank (not custom made), with a one-colour chest print up to 10 cm.",cur:"EUR",p:[3.23,3.12,2.97],src:"sp205",deco:SMALL},
- {id:3,name:"Organic T-shirt, chest print",d:"Unisex T-shirt, 100% organic cotton, 180 g/m², medium fit, premium branded blank (not custom made), with a one-colour chest print up to 10 cm.",cur:"EUR",p:[5.98,5.57,5.17],src:"creator",deco:SMALL,shop:250},
- {id:4,name:"Heavy relaxed T-shirt, back print",d:"Unisex heavyweight T-shirt, 100% organic cotton, 240 g/m², relaxed fit, premium branded blank (not custom made), with a one-colour back print up to 30 cm.",cur:"EUR",p:[11.96,11.15,10.33],src:"free",deco:BACK,shop:250},
- {id:5,name:"Heavy relaxed T-shirt, embroidery",d:"Unisex heavyweight T-shirt, 100% organic cotton, 240 g/m², relaxed fit, premium branded blank (not custom made), with a small embroidered chest logo of about 8 × 10 cm.",cur:"EUR",p:[11.96,11.15,10.33],src:"free",deco:EMB,shop:250},
- {id:6,name:"Basic sweatshirt, logo print",d:"Unisex crew neck sweatshirt, 80% cotton and 20% polyester, 280 g/m², branded blank (not custom made), with a one-colour printed logo.",cur:"GBP",p:[11.66,10.87,10.49],src:"sweat",deco:NONE,note:"Price includes the logo"},
- {id:7,name:"Organic sweatshirt, embroidery",d:"Unisex crew neck sweatshirt, 100% organic cotton, 350 g/m², premium branded blank (not custom made), with a small embroidered chest logo of about 8 × 10 cm.",cur:"USD",p:[23.76,22.14,20.52],src:"changer",deco:EMB,shop:525},
- {id:8,name:"Organic hoodie, back print",d:"Unisex hoodie, 100% organic cotton, 350 g/m², premium branded blank (not custom made), with a one-colour back print up to 30 cm.",cur:"EUR",p:[24.02,22.38,20.75],src:"cruiser",deco:BACK,shop:600},
+ {id:3,name:"Organic T-shirt, chest print",d:"Unisex T-shirt, 100% organic cotton, 180 g/m², medium fit, premium branded blank (not custom made), with a one-colour chest print up to 10 cm.",cur:"DKK",p:[46.23,43.08,39.93],src:"creator",deco:SMALL,shop:250},
+ {id:4,name:"Heavy relaxed T-shirt, back print",d:"Unisex heavyweight T-shirt, 100% organic cotton, 240 g/m², relaxed fit, premium branded blank (not custom made), with a one-colour back print up to 30 cm.",cur:"DKK",p:[92.53,86.22,79.91],src:"free",deco:BACK,shop:250},
+ {id:5,name:"Heavy relaxed T-shirt, embroidery",d:"Unisex heavyweight T-shirt, 100% organic cotton, 240 g/m², relaxed fit, premium branded blank (not custom made), with a small embroidered chest logo of about 8 × 10 cm.",cur:"DKK",p:[92.53,86.22,79.91],src:"free",deco:EMB,shop:250},
+ {id:6,name:"Basic sweatshirt, logo print",d:"Unisex crew neck sweatshirt, 80% cotton and 20% polyester, 280 g/m², branded blank (not custom made), with a one-colour printed logo.",cur:"GBP",p:[11.66,10.87,10.49],src:"sweat",deco:{cur:"DKK",p:[0,0,0],setup:35*8.937},note:"The price includes the logo and a setup fee of 35 GBP per order"},
+ {id:7,name:"Organic sweatshirt, embroidery",d:"Unisex crew neck sweatshirt, 100% organic cotton, 350 g/m², premium branded blank (not custom made), with a small embroidered chest logo of about 8 × 10 cm.",cur:"DKK",p:[142.31,132.61,122.90],src:"changer",deco:EMB,shop:525},
+ {id:8,name:"Organic hoodie, back print",d:"Unisex hoodie, 100% organic cotton, 350 g/m², premium branded blank (not custom made), with a one-colour back print up to 30 cm.",cur:"DKK",p:[185.85,173.18,160.51],src:"cruiser",deco:BACK,shop:600},
  {id:9,name:"Knitted sweater, acrylic/cotton",d:"Custom made knitted crew neck sweater, solid colour, acrylic and cotton blend, produced by a low-minimum knitwear factory in China. Factory price without labels, freight or customs.",cur:"USD",range:[12,18],src:"knit",deco:NONE},
  {id:10,name:"Knitted sweater, merino wool",d:"Custom made knitted crew neck sweater, solid colour, merino wool, produced by a low-minimum knitwear factory in China. Factory price without labels, freight or customs.",cur:"USD",range:[28,42],src:"knit",deco:NONE,shop:800}
 ];
+// Factory listings for about 50 pieces, before freight and customs. kg = our own estimate of the weight of one packed piece.
+const FACTORY=[
+ {id:2,from:"India",site:"IndiaMART",seller:"V Prints, Bhiwandi",p:[140,140],cur:"INR",min:"50",kg:.2,what:"Cotton T-shirt, 180 g/m²",url:"https://www.indiamart.com/proddetail/mens-round-neck-t-shirt-bio-washed-180-gsm-9792726862.html"},
+ {id:2,from:"China",site:"Alibaba",seller:"Haishengchang (Xiamen) Trade Development",p:[36.30,36.30],cur:"DKK",min:"10",kg:.25,what:"Cotton T-shirt, 230 g/m²",url:"https://www.alibaba.com/product-detail/Custom-Your-Own-Brand-Heavy-Cotton_1601681753202.html"},
+ {id:4,from:"India",site:"IndiaMART",seller:"Picky Blenders Apparel, Kolkata",p:[255,255],cur:"INR",min:"20",kg:.3,what:"Oversized cotton T-shirt, 240 g/m²",url:"https://www.indiamart.com/pickyblendersapparel/oversized-t-shirt.html"},
+ {id:4,from:"China",site:"Alibaba",seller:"Yiwu Subking Technology",p:[27.41,27.41],cur:"DKK",min:"2",kg:.3,what:"Oversized cotton T-shirt, 240 g/m²",url:"https://www.alibaba.com/product-detail/0-58-custom-logo-OEM-Manufacturer_1601287196755.html"},
+ {id:6,from:"India",site:"IndiaMART",seller:"Seller in New Delhi",p:[395,395],cur:"INR",min:"not shown",kg:.5,what:"Cotton/polyester sweatshirt, 300 g/m²",url:"https://www.indiamart.com/proddetail/sweatshirts-2860286474373.html"},
+ {id:6,from:"China",site:"Alibaba",seller:"Guangzhou Chengyu Clothing",p:[78.22,78.22],cur:"DKK",min:"20",kg:.6,what:"Cotton/polyester sweatshirt, 350 g/m²",url:"https://www.alibaba.com/product-detail/Wholesale-350GSM-Vintage-Cotton-Polyester-Drop_1602046548176.html"},
+ {id:7,from:"India",site:"IndiaMART",seller:"Scorpion Ventures, Chennai",p:[900,900],cur:"INR",min:"not shown",kg:.6,what:"Cotton sweatshirt, 350 g/m²",url:"https://m.indiamart.com/proddetail/crew-neck-sweat-shirt-from-zero-degrees-21432682473.html"},
+ {id:7,from:"China",site:"Alibaba",seller:"Baoding Yukaihe Clothing",p:[90.82,90.82],cur:"DKK",min:"50",kg:.6,what:"Cotton sweatshirt, 350 g/m²",url:"https://www.alibaba.com/product-detail/Terry-Cotton-Fabric-Heavy-Weight-350Gsm_1601288661610.html"},
+ {id:8,from:"India",site:"IndiaMART",seller:"Urban Kosha, Mumbai",p:[590,590],cur:"INR",min:"40",kg:.75,what:"Cotton hoodie, 350 g/m²",url:"https://www.indiamart.com/urbankosha/hoodie.html"},
+ {id:8,from:"China",site:"Alibaba",seller:"Guangzhou Hongcheng Clothing",p:[101.78,101.78],cur:"DKK",min:"2",kg:.75,what:"Cotton hoodie, 350 g/m², price without the temporary discount",url:"https://www.alibaba.com/product-detail/High-Quality-Men-s-Heavyweight-Hoodies_1601564276415.html"},
+ {id:10,from:"China",site:"Alibaba",seller:"Zhejiang Reaching Kayo Textile & Garment",p:[131.68,131.68],cur:"DKK",min:"50",kg:.4,what:"Merino wool crew neck sweater, women's",url:"https://www.alibaba.com/product-detail/2026-New-Styles-OEM-ODM-100_1601438578542.html"}
+];
+FACTORY.push(...FACTORY.filter(x=>x.id===4).map(x=>({...x,id:5})));
+const DUTY={India:.096,China:.12};
+const freight=()=>{const v=parseFloat(document.getElementById("freight").value);return isFinite(v)&&v>=0?v:12.24};
+// Total for one piece at 50 pieces: (factory price + freight) + customs + the same Danish decoration as in the European price.
+function landed(x){
+ const g=G.find(k=>k.id===x.id),price=(x.p[0]+x.p[1])/2*FX[x.cur],ship=x.kg*freight()*FX.USD,duty=(price+ship)*DUTY[x.from];
+ const d=x.id===6?SMALL:g.deco,deco=d.p[0]*FX[d.cur]+d.setup/50;
+ return {price,ship,duty,deco,total:price+ship+duty+deco};
+}
+// Garment 10 is already a factory price from China, so freight and customs are added before comparing.
+function comparePrice(id){const g=G.find(k=>k.id===id),c=realCost(g,50),x=FACTORY.find(k=>k.id===id);return g.range?(c+x.kg*freight()*FX.USD)*(1+DUTY.China):c}
+const factoryCost=(id,from)=>{const x=FACTORY.find(k=>k.id===id&&k.from===from);return x?landed(x).total:null};
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const kr=(x,d=0)=>x.toLocaleString("en-DK",{minimumFractionDigits:d,maximumFractionDigits:d})+" kr.";
 const pct=(x,sign)=>(sign&&x>0?"+":"")+(x*100).toFixed(0)+"%";
@@ -278,6 +314,9 @@ function render(){
 <h3>Cost per piece at 50 pieces</h3>
 <div class="card"><div class="key soft"><span><i style="background:var(--real)"></i>Real</span><span><i style="background:var(--ai)"></i>AI</span></div>
 ${at50.map(x=>`<div class="bar"><span>${esc(x.g.name)}</span><div><div><i style="width:${x.real/max*75}%;background:var(--real)"></i>${kr(x.real)}</div><div><i style="width:${x.ai/max*75}%;background:var(--ai)"></i>${kr(x.ai)}</div></div></div>`).join("")}</div>
+<h3>Is the AI closer to Europe, India or China?</h3>
+<p>Cost per piece at 50 pieces. India and China include freight, customs and decoration. The AI was asked about prices without shipping, so compare these with care.</p>
+<div class="scroll"><table><tr><th>Garment</th><th class=n>AI</th><th class=n>Europe</th><th class=n>India</th><th class=n>China</th><th>Closest to the AI</th></tr>${at50.filter(x=>!x.g.range&&FACTORY.some(k=>k.id===x.g.id)).map(x=>{const o={Europe:x.real,India:factoryCost(x.g.id,"India"),China:factoryCost(x.g.id,"China")};const near=Object.keys(o).filter(k=>o[k]!==null).sort((a,b)=>Math.abs(o[a]-x.ai)-Math.abs(o[b]-x.ai))[0];return `<tr><td>${esc(x.g.name)}</td><td class=n>${kr(x.ai)}</td>${["Europe","India","China"].map(k=>`<td class=n>${o[k]===null?"–":kr(o[k])}</td>`).join("")}<td>${near}</td></tr>`}).join("")}</table></div>
 <h3>What happens if the brand trusts the AI</h3>
 <p>The brand sets its price to earn a 60% margin, based on the AI's cost. The table shows the margin it really gets when it pays the real cost.</p>
 <div class="scroll"><table><tr><th>Garment</th><th class=n>Pieces</th><th class=n>Real cost</th><th class=n>AI cost</th><th class=n>Error</th><th class=n>Gap between answers</th><th class=n>Real margin</th><th class=n>Extra cost of the order</th></tr>
@@ -291,8 +330,13 @@ ${shops.length?`<h3>Shop price compared with Colorful Standard</h3><div class="s
  $("clear").onclick=()=>{if(confirm("Delete all saved answers for "+cur+"?")){DATA=DATA.filter(x=>x.model!==cur);save();render()}};
 }
 function csv(name,rows){const t=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\r\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const SUP={ic150:"TKNP",sp205:"TKNP",creator:"OrganicBlank",free:"OrganicBlank",sweat:"GoPromotional",changer:"OrganicBlank",cruiser:"OrganicBlank",knit:"MySweaterFactory",print:"Tojtryk"};
 const cell=(g,q)=>{const r=realCost(g,q);return r===null?"–":kr(r,2)};
-$("realTable").innerHTML="<tr><th>Garment</th>"+QTY.map(q=>`<th class=n>${q} pieces</th>`).join("")+"<th class=n>Shop price incl. VAT</th><th>Sources</th></tr>"+G.map(g=>`<tr><td><b>${g.id}. ${esc(g.name)}</b><br><span class=soft>${esc(g.d)}${g.range?` Published range: ${kr(g.range[0]*FX.USD)} to ${kr(g.range[1]*FX.USD)}`:""}${g.note?" "+g.note+".":""}</span></td>${QTY.map(q=>`<td class=n>${cell(g,q)}</td>`).join("")}<td class=n>${g.shop?kr(g.shop):"–"}</td><td><a href="${URLS[g.src]}" target="_blank" rel="noopener">Garment</a>${g.deco.src?`<br><a href="${URLS[g.deco.src]}" target="_blank" rel="noopener">${g.deco===EMB?"Embroidery":"Print"}</a>`:""}${g.shop?`<br><a href="${URLS.shop}" target="_blank" rel="noopener">Shop</a>`:""}</td></tr>`).join("");
+$("realTable").innerHTML="<tr><th>Garment</th>"+QTY.map(q=>`<th class=n>${q} pieces</th>`).join("")+"<th class=n>Shop price incl. VAT</th><th>Sources</th></tr>"+G.map(g=>`<tr><td><b>${g.id}. ${esc(g.name)}</b><br><span class=soft>${esc(g.d)}${g.range?` Published range: ${kr(g.range[0]*FX.USD)} to ${kr(g.range[1]*FX.USD)}`:""}${g.note?" "+g.note+".":""}</span></td>${QTY.map(q=>`<td class=n>${cell(g,q)}</td>`).join("")}<td class=n>${g.shop?kr(g.shop):"–"}</td><td><a href="${URLS[g.src]}" target="_blank" rel="noopener">Garment: ${SUP[g.src]}</a>${g.deco.src?`<br><a href="${URLS[g.deco.src]}" target="_blank" rel="noopener">${g.deco===EMB?"Embroidery: TKNP":"Print: Tojtryk"}</a>`:""}${g.shop?`<br><a href="${URLS.shop}" target="_blank" rel="noopener">Shop: Colorful Standard</a>`:""}</td></tr>`).join("");
+function factoryTable(){
+ $("factoryTable").innerHTML="<tr><th>Garment</th><th>Listing</th><th class=n>Factory price</th><th class=n>Freight</th><th class=n>Customs</th><th class=n>Decoration</th><th class=n>Total</th><th class=n>Price in the first table</th><th class=n>Difference</th></tr>"+[...FACTORY].sort((a,b)=>a.id-b.id).map(x=>{const l=landed(x),e=comparePrice(x.id),own=G.find(g=>g.id===x.id).range;return `<tr><td><b>${x.id}. ${esc(G.find(g=>g.id===x.id).name)}</b></td><td><a href="${x.url}" target="_blank" rel="noopener">${x.from}: ${x.site}</a><br><span class=soft>${esc(x.seller)}. ${esc(x.what)}. Minimum order: ${x.min}.</span></td><td class=n>${kr(l.price,2)}</td><td class=n>${kr(l.ship,2)}</td><td class=n>${kr(l.duty,2)}</td><td class=n>${kr(l.deco,2)}</td><td class=n><b>${kr(l.total,2)}</b></td><td class=n>${kr(e,2)}${own?"<br><span class=soft>MySweaterFactory, China,<br>with freight and customs</span>":""}</td><td class=n>${pct(l.total/e-1,true)}</td></tr>`}).join("");
+}
+$("freight").addEventListener("input",()=>{factoryTable();render()});factoryTable();
 $("dlReal").onclick=()=>csv("real_prices.csv",[["id","garment","description","pieces","garment_dkk","decoration_dkk","setup_fee_order_dkk","total_per_piece_dkk","source_currency","shop_price_dkk","garment_source","decoration_source"],...G.flatMap(g=>QTY.filter(q=>realParts(g,q)).map(q=>{const r=realParts(g,q);return [g.id,g.name,g.d,q,r.garment.toFixed(2),r.deco.toFixed(2),r.setup,realCost(g,q).toFixed(2),g.cur,g.shop||"",URLS[g.src],g.deco.src?URLS[g.deco.src]:""]}))]);
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>{x.setAttribute("aria-selected",x===b);$(x.dataset.tab).hidden=x!==b});if(b.dataset.tab==="results")render();if(b.dataset.tab==="test")openTest()});
 $("desc").value=G[0].d;fillReal();render();
